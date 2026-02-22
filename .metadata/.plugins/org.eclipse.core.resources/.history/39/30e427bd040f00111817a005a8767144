@@ -1,0 +1,46 @@
+import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
+
+@Component({
+    selector: 'app-sidebar',
+    standalone: true,
+    imports: [CommonModule, RouterLink, RouterLinkActive],
+    template: `
+    <div class="sidebar bg-light border-end" *ngIf="authService.currentUser$ | async as user">
+      <div class="list-group list-group-flush">
+        <a routerLink="/dashboard" routerLinkActive="active" class="list-group-item list-group-item-action bg-light">
+          <i class="fas fa-tachometer-alt me-2"></i> Dashboard
+        </a>
+        <a *ngIf="canAccess(['ROLE_ADMIN', 'ROLE_RECEPTIONIST'])" routerLink="/patients" routerLinkActive="active" class="list-group-item list-group-item-action bg-light">
+          <i class="fas fa-users me-2"></i> Patients
+        </a>
+        <a *ngIf="canAccess(['ROLE_ADMIN'])" routerLink="/doctors" routerLinkActive="active" class="list-group-item list-group-item-action bg-light">
+          <i class="fas fa-user-md me-2"></i> Doctors
+        </a>
+        <a *ngIf="canAccess(['ROLE_ADMIN'])" routerLink="/departments" routerLinkActive="active" class="list-group-item list-group-item-action bg-light">
+          <i class="fas fa-hospital me-2"></i> Departments
+        </a>
+        <a routerLink="/appointments" routerLinkActive="active" class="list-group-item list-group-item-action bg-light">
+          <i class="fas fa-calendar-check me-2"></i> Appointments
+        </a>
+        <a *ngIf="canAccess(['ROLE_ADMIN', 'ROLE_RECEPTIONIST'])" routerLink="/billing" routerLinkActive="active" class="list-group-item list-group-item-action bg-light">
+          <i class="fas fa-file-invoice-dollar me-2"></i> Billing
+        </a>
+      </div>
+    </div>
+  `,
+    styles: [`
+    .sidebar { min-height: calc(100vh - 56px); width: 250px; }
+    .active { background-color: #0d6efd !important; color: white !important; }
+  `]
+})
+export class SidebarComponent {
+    constructor(public authService: AuthService) { }
+
+    canAccess(roles: string[]): boolean {
+        const userRoles = this.authService.getRoles();
+        return roles.some(role => userRoles.includes(role));
+    }
+}

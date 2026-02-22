@@ -1,0 +1,65 @@
+import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
+
+@Component({
+    selector: 'app-login',
+    standalone: true,
+    imports: [CommonModule, ReactiveFormsModule],
+    template: `
+    <div class="container d-flex justify-content-center align-items-center vh-100">
+      <div class="card shadow-lg p-4" style="width: 400px; border-top: 5px solid #0d6efd;">
+        <h2 class="text-center mb-4 text-primary fw-bold">HMS Login</h2>
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+          <div class="mb-3">
+            <label class="form-label">Username</label>
+            <input type="text" formControlName="username" class="form-control" [class.is-invalid]="f['username'].touched && f['username'].errors">
+            <div *ngIf="f['username'].touched && f['username'].errors" class="invalid-feedback">Username is required</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Password</label>
+            <input type="password" formControlName="password" class="form-control" [class.is-invalid]="f['password'].touched && f['password'].errors">
+            <div *ngIf="f['password'].touched && f['password'].errors" class="invalid-feedback">Password is required</div>
+          </div>
+          <button type="submit" [disabled]="loginForm.invalid || loading" class="btn btn-primary w-100 fw-bold">
+            <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span> Login
+          </button>
+          <div *ngIf="error" class="alert alert-danger mt-3 py-2 small">{{ error }}</div>
+        </form>
+      </div>
+    </div>
+  `
+})
+export class LoginComponent {
+    loginForm: FormGroup;
+    loading = false;
+    error = '';
+
+    constructor(private fb: FormBuilder, private authService: AuthService, private router: Router) {
+        this.loginForm = this.fb.group({
+            username: ['', Validators.required],
+            password: ['', Validators.required]
+        });
+        if (this.authService.isLoggedIn()) {
+            this.router.navigate(['/dashboard']);
+        }
+    }
+
+    get f() { return this.loginForm.controls; }
+
+    onSubmit() {
+        if (this.loginForm.invalid) return;
+        this.loading = true;
+        this.error = '';
+
+        this.authService.login(this.loginForm.value).subscribe({
+            next: () => this.router.navigate(['/dashboard']),
+            error: (err) => {
+                this.error = err.error?.message || 'Login failed. Please check credentials.';
+                this.loading = false;
+            }
+        });
+    }
+}

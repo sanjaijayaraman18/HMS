@@ -1,0 +1,16 @@
+import { Routes } from '@angular/router';
+import { PatientListComponent } from './patient-list/patient-list.component';
+import { PatientAddComponent } from './patient-add/patient-add.component';
+
+export const PATIENT_ROUTES: Routes = [
+    { path: '', component: PatientListComponent },
+    { path: 'add', component: PatientAddComponent },
+    {
+        path: 'edit/:id',
+        loadComponent: () => import('./patient-edit/patient-edit.component').then(m => m.PatientEditComponent)
+    },
+    {
+        path: ':id',
+        loadComponent: () => import('./patient-view/patient-view.component').then(m => m.PatientViewComponent)
+    }
+];

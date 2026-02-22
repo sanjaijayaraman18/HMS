@@ -1,0 +1,76 @@
+package com.hms.controller;
+
+import com.hms.dto.DailyReportDto;
+import com.hms.dto.DashboardDto;
+import com.hms.model.AdmissionStatus;
+import com.hms.model.PaymentStatus;
+import com.hms.repository.AppointmentRepository;
+import com.hms.repository.BillingRepository;
+import com.hms.repository.DoctorRepository;
+import com.hms.repository.PatientRepository;
+import com.hms.util.ApiResponse;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+
+@RestController
+@RequestMapping("/api/admin")
+@PreAuthorize("hasRole('ADMIN')")
+@CrossOrigin(origins = "http://localhost:4200")
+public class AdminDashboardController {
+
+    @Autowired
+    private PatientRepository patientRepository;
+
+    @Autowired
+    private DoctorRepository doctorRepository;
+
+    @Autowired
+    private AppointmentRepository appointmentRepository;
+
+    @Autowired
+    private BillingRepository billingRepository;
+
+    @GetMapping("/dashboard-stats")
+    public ResponseEntity<ApiResponse<DashboardDto>> getDashboardStats() {
+        LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
+        LocalDateTime endOfDay = LocalDate.now().atTime(LocalTime.MAX);
+
+        DashboardDto stats = new DashboardDto();
+        stats.setTotalAdmitted(patientRepository.countByAdmissionStatus(AdmissionStatus.ADMITTED));
+        stats.setTotalDoctors(doctorRepository.count());
+        stats.setPresentDoctors(doctorRepository.countByIsPresentToday(true));
+        stats.setTodayAppointments(appointmentRepository.countAppointmentsBetween(startOfDay, endOfDay));
+        stats.setUnpaidBills(billingRepository.countByStatus(PaymentStatus.PENDING));
+
+        return ResponseEntity.ok(ApiResponse.success("Dashboard stats retrieved", stats, HttpStatus.OK.value()));
+    }
+
+    @GetMapping("/daily-report")
+    public ResponseEntity<ApiResponse<DailyReportDto>> getDailyReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        
+        LocalDateTime start = date.atStartOfDay();
+        LocalDateTime end = date.atTime(LocalTime.MAX);
+
+        DailyReportDto report = new DailyReportDto();
+        report.setTotalVisited(appointmentRepository.countAppointmentsBetween(start, end)); 
+        report.setTotalWorkedDoctors(doctorRepository.countByIsPresentToday(true)); 
+        report.setMenCount(patientRepository.countByGenderAndDate("Male", start, end));
+        report.setWomenCount(patientRepository.countByGenderAndDate("Female", start, end));
+        report.setChildrenCount(patientRepository.countByGenderAndDate("Other", start, end)); 
+        report.setTotalAdmissions(patientRepository.countAdmissionsBetween(start, end));
+        report.setTotalDischarges(patientRepository.countDischargesBetween(start, end));
+        report.setTotalAppointments(appointmentRepository.countAppointmentsBetween(start, end));
+        report.setRevenue(billingRepository.calculateRevenueBetween(start, end));
+
+        return ResponseEntity.ok(ApiResponse.success("Daily report retrieved for " + date, report, HttpStatus.OK.value()));
+    }
+}

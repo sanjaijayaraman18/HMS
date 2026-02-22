@@ -1,0 +1,38 @@
+package com.hms.dto;
+
+import com.hms.model.PaymentStatus;
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class BillingDto {
+    private Long id;
+
+    private Long appointmentId;
+
+    private Long patientId;
+
+    @NotNull(message = "Amount is required")
+    private Double amount;
+
+    private String tax;
+
+    private Double totalAmount;
+
+    private Double paidAmount;
+
+    private Double remainingAmount;
+
+    private LocalDateTime billingDate;
+
+    private PaymentStatus status;
+    
+    private String patientName;
+}

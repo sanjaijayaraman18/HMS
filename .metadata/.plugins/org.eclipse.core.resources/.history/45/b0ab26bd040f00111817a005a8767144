@@ -1,0 +1,13 @@
+import { Routes } from '@angular/router';
+
+export const DOCTOR_ROUTES: Routes = [
+    { path: '', loadComponent: () => import('../doctors/doctor-list/doctor-list.component').then(m => m.DoctorListComponent) }
+];
+
+export const APPOINTMENT_ROUTES: Routes = [
+    { path: '', loadComponent: () => import('../appointments/appointment-list/appointment-list.component').then(m => m.AppointmentListComponent) }
+];
+
+export const BILLING_ROUTES: Routes = [
+    { path: '', loadComponent: () => import('../billing/bill-list/bill-list.component').then(m => m.BillListComponent) }
+];

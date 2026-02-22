@@ -1,0 +1,85 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { DepartmentService } from '../../services/department.service';
+import { Department } from '../../models/department.model';
+
+@Component({
+  selector: 'app-department-list',
+  standalone: true,
+  imports: [CommonModule],
+  template: `
+    <div class="container-fluid">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-primary"><i class="fas fa-hospital me-2"></i>Departments</h2>
+        <button class="btn btn-primary shadow-sm" (click)="addDepartment()">
+          <i class="fas fa-plus me-1"></i> Add New Department
+        </button>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-4" *ngFor="let dept of departments">
+          <div class="card h-100 shadow-sm border-0 border-top border-4 border-primary">
+            <div class="card-body">
+              <h5 class="card-title fw-bold text-dark">{{ dept.name }}</h5>
+              <p class="card-text text-secondary small mb-4">{{ dept.description || 'No description available.' }}</p>
+              <div class="d-flex justify-content-end gap-2 mt-auto">
+                <button (click)="editDepartment(dept)" class="btn btn-outline-warning btn-sm">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button (click)="deleteDepartment(dept.id!)" class="btn btn-outline-danger btn-sm">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="departments.length === 0" class="col-12 text-center py-5 text-muted">
+          <i class="fas fa-info-circle fa-2x mb-2"></i>
+          <p>No departments found.</p>
+        </div>
+      </div>
+    </div>
+  `
+})
+export class DepartmentListComponent implements OnInit {
+  departments: Department[] = [];
+
+  constructor(private departmentService: DepartmentService) { }
+
+  ngOnInit(): void {
+    this.loadDepartments();
+  }
+
+  loadDepartments() {
+    this.departmentService.getAll().subscribe(response => {
+      this.departments = response.data;
+    });
+  }
+
+  addDepartment() {
+    const name = prompt('Enter Department Name:');
+    if (!name) return;
+    const description = prompt('Enter Description:');
+    this.departmentService.create({ name, description: description || '' }).subscribe(() => {
+      this.loadDepartments();
+    });
+  }
+
+  editDepartment(dept: Department) {
+    const name = prompt('Edit Department Name:', dept.name);
+    if (!name) return;
+    const description = prompt('Edit Description:', dept.description);
+    this.departmentService.update(dept.id!, { name, description: description || '' }).subscribe(() => {
+      this.loadDepartments();
+    });
+  }
+
+  deleteDepartment(id: number) {
+    if (confirm('Delete this department?')) {
+      this.departmentService.delete(id).subscribe(() => {
+        this.loadDepartments();
+      });
+    }
+  }
+}

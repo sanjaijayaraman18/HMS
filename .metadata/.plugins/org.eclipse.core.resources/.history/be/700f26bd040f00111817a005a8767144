@@ -1,0 +1,55 @@
+import { Injectable, PLATFORM_ID, Inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { isPlatformBrowser } from '@angular/common';
+import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { AuthResponse, ApiResponse } from '../models/auth.model';
+
+@Injectable({
+    providedIn: 'root'
+})
+export class AuthService {
+    private currentUserSubject = new BehaviorSubject<AuthResponse | null>(null);
+    public currentUser$ = this.currentUserSubject.asObservable();
+
+    constructor(
+        private http: HttpClient,
+        @Inject(PLATFORM_ID) private platformId: any
+    ) {
+        if (isPlatformBrowser(this.platformId)) {
+            const user = localStorage.getItem('currentUser');
+            if (user) {
+                this.currentUserSubject.next(JSON.parse(user));
+            }
+        }
+    }
+
+    login(credentials: any): Observable<ApiResponse<AuthResponse>> {
+        return this.http.post<ApiResponse<AuthResponse>>(`${environment.apiUrl}/auth/signin`, credentials)
+            .pipe(tap(response => {
+                if (response.data && response.data.token && isPlatformBrowser(this.platformId)) {
+                    localStorage.setItem('currentUser', JSON.stringify(response.data));
+                    this.currentUserSubject.next(response.data);
+                }
+            }));
+    }
+
+    logout() {
+        if (isPlatformBrowser(this.platformId)) {
+            localStorage.removeItem('currentUser');
+        }
+        this.currentUserSubject.next(null);
+    }
+
+    isLoggedIn(): boolean {
+        return !!this.currentUserSubject.value;
+    }
+
+    getRoles(): string[] {
+        return this.currentUserSubject.value?.roles || [];
+    }
+
+    getToken(): string | null {
+        return this.currentUserSubject.value?.token || null;
+    }
+}
